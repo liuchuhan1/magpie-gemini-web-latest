@@ -1,12 +1,19 @@
-# <img src="docs/logo.svg" width="28" height="28" align="top" alt="" /> magpie-gemini-web
+# <img src="docs/logo.svg" width="28" height="28" align="top" alt="" /> magpie-gemini-web-latest
 
-[![npm version](https://img.shields.io/npm/v/magpie-gemini-web?style=flat-square&logo=npm&color=4f46e5)](https://www.npmjs.com/package/magpie-gemini-web) [![npm downloads](https://img.shields.io/npm/dw/magpie-gemini-web?style=flat-square&color=06b6d4)](https://www.npmjs.com/package/magpie-gemini-web) [![Magpie Plugin](https://img.shields.io/badge/Magpie-Plugin-3b82f6?style=flat-square)](https://usemagpie.ai/) [![Node.js >= 22](https://img.shields.io/badge/node-%3E%3D22-8b5cf6?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org/) [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-6366f1?style=flat-square)](https://github.com/BUKOWSKIREAL/magpie-gemini-web) [![License: MIT](https://img.shields.io/badge/license-MIT-10b981?style=flat-square)](LICENSE)
+[![Magpie Plugin](https://img.shields.io/badge/Magpie-Plugin-3b82f6?style=flat-square)](https://usemagpie.ai/) [![Node.js >= 22](https://img.shields.io/badge/node-%3E%3D22-8b5cf6?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org/) [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-6366f1?style=flat-square)](https://github.com/liuchuhan1/magpie-gemini-web-latest) [![License: MIT](https://img.shields.io/badge/license-MIT-10b981?style=flat-square)](LICENSE)
 
 中文 | [English](README.en.md) | [贡献与反馈指南](CONTRIBUTING.md)
 
+> **来源与改动说明（Fork / Upstream Alignment）**：
+> - **插件来源**：基于 [BUKOWSKIREAL/magpie-gemini-web](https://github.com/BUKOWSKIREAL/magpie-gemini-web)（`v0.20.0` 及后续修复提交 `c7de242`），完整保留 **Google AI Studio (`ai-studio`)** 全部功能（自动安装与升级 `AIStudio2API`、Nano Banana 生图、Deep Research、原生工具调用、额度与估算费用卡片）。
+> - **后端来源**：对齐上游 [zexadev/gemini-web2api-go](https://github.com/zexadev/gemini-web2api-go) **`v4.34.1`**（commit `579d5d666378bcf4bf2747de8889b91d8995b698`）。
+> - **核心改动**：
+>   1. 将原插件 `0.20.0` 的 `patches/argon.patch` 完整移植适配到 `gemini-web2api-go v4.34.1`（新 `patches/argon.patch` SHA-256：`ae82d10fe03572a0b00083c756695612ef997a331e550dba7581e80225c527de`），同时保留双方全部特性：上游 `4.34.x` 的原生文件附件（`file_input` / MIME 推断）、`tool_call` JSON 容错修复、付费号 Hydrogen 防挂、按额度冷却、`fetchPageTokens` 上传 token 获取，以及 Magpie 插件侧的 Argon/Carbon 身份校验与代理熔断豁免、半截引用扣留、客户端断开取消传播、`request_timeout_sec` 1200 秒上限与脱敏工具诊断日志。
+>   2. 将 `lib/backend-release.json` 更新并钉住至本仓库发布的 **`4.34.1-magpie.1`**（标签 `backend-v4.34.1-magpie.1`），重新交叉编译并校验全部 6 个平台的二进制；同时将 `lib/native.mjs` 的官方回退通道更新至 `v4.34.1`。
+
 让 [Magpie](https://usemagpie.ai/) 通过你的 Google 账号使用 **Google AI Studio** 与 **Gemini 网页版**，也可在 [Agent2API](https://github.com/aimod-cc/Agent2API) 中加载。插件在本机自动运行 [AIStudio2API](https://github.com/Mag1cFall/AIStudio2API) 与 [gemini-web2api-go](https://github.com/zexadev/gemini-web2api-go)，提供对话、原生工具调用、Nano Banana 图片生成与 Deep Research 等能力。
 
-> **新模型支持说明**：两个 Provider 均已收录 **`gemini-4-hydrogen`** 与 **`gemini-4-carbon`**。AI Studio 默认自动跟随官方稳定版，Hydrogen 含 `xhigh` 思考档位；Gemini Web 从一键本地后端 **`4.30.0-magpie.1`** 起提供独立模型 ID，其中 Hydrogen 支持登录账号（含免费账号），Carbon 需付费 / Ultra 等具备权益的账号，旧 `gemini-4-argon` 名称保留为 Carbon 别名。上游 v4.31.0 起已包含付费模型 `gemini-4-neon` 与其思考档，`gemini-3.1-pro` 保留为 Neon 兼容别名。优化后端 **`4.33.1-magpie.2`**（上游 v4.33.1）在这份目录上把 Argon/Carbon 身份错误排除出代理熔断，在解析工具调用前去掉 Gemini Web 引用标记，并要求 Cookie 含 `OSID`。
+> **新模型支持说明**：两个 Provider 均已收录 **`gemini-4-hydrogen`** 与 **`gemini-4-carbon`**。AI Studio 默认自动跟随官方稳定版，Hydrogen 含 `xhigh` 思考档位；Gemini Web 从一键本地后端 **`4.30.0-magpie.1`** 起提供独立模型 ID，其中 Hydrogen 支持登录账号（含免费账号），Carbon 需付费 / Ultra 等具备权益的账号，旧 `gemini-4-argon` 名称保留为 Carbon 别名。上游 v4.31.0 起已包含付费模型 `gemini-4-neon` 与其思考档，`gemini-3.1-pro` 保留为 Neon 兼容别名。当前优化后端 **`4.34.1-magpie.1`**（上游 v4.34.1）在这份目录上完整继承 Argon/Carbon 身份校验与引用标记处理，并带来原生文件附件、付费号 Hydrogen 防挂、工具 JSON 修复与按额度冷却能力。
 
 ## 怎么选？
 
@@ -22,7 +29,7 @@
 | **图片生成** | Nano Banana 系列模型，供 Magpie 的图片生成使用（需要 Magpie v0.1.2075+，见下文） | 不支持 |
 | **登录方式** | 自动安装官方后端，导入账号后确认连接 | 用无痕窗口登录并复制 `cookie` |
 | **额度卡片** | 显示冷却中的模型与恢复时间 | 同步网页版 **5 小时** 与 **每周** 用量及重置时间 |
-| **本地后端** | AIStudio2API（自动安装并跟随官方稳定版） | gemini-web2api-go (`4.33.1-magpie.2` 优化版) |
+| **本地后端** | AIStudio2API（自动安装并跟随官方稳定版） | gemini-web2api-go (`4.34.1-magpie.1` 优化版) |
 
 ---
 
@@ -244,11 +251,11 @@ magpie plugin options magpie-gemini-web '{"studio":{"proxy":"http://127.0.0.1:78
 
 **Gemini Web 优化后端升级与回退：**
 - [#53](https://github.com/BUKOWSKIREAL/magpie-gemini-web/issues/53) 的多账号索引漏传已修复，需重新导入受影响的 Cookie 或在后端账号管理中修正索引。上游 v4.30.0 已收录独立的 `gemini-4-hydrogen` / `gemini-4-hydrogen-thinking` 与 `gemini-4-carbon`，并兼容旧 Flash、Argon 名称的显示名变化；显式请求 Hydrogen 时仍会拒绝旧 Flash 或其它模型的静默降级。Carbon 和 Neon 的思考档目前可能按上游普通档回答：让这两个付费模型不挂起的参数也会关掉 High 档。
-- 插件钉住 [4.33.1-magpie.2](https://github.com/BUKOWSKIREAL/magpie-gemini-web/releases/tag/backend-v4.33.1-magpie.2)（基于上游 v4.33.1，含 Neon / Hydrogen 目录、`request_timeout_sec` 上限 1200 秒、XSRF 缓存、请求取消传播、工具调用提前收尾、Argon/Carbon 校验，以及在解析工具调用前去掉 Gemini Web 引用标记）。`strict_model` 关闭时，Argon/Carbon 身份不符或身份缺失不计入代理 `fail_count`，也不在同一账号上重试；连接失败仍会熔断。六个平台的二进制已随该标签发布，停止旧后端后会下载并校验。`patches/argon.patch` 的 SHA-256 是 `8169e88e8eecda8c18f8d2e30d12abcd65cbe75e9faa66d0c556c9cab4a54d13`。上游 v4.31.1 起 gemini.google.com 缺 `OSID` 会把所有登录号 302 到登录页（[#83](https://github.com/BUKOWSKIREAL/magpie-gemini-web/issues/83) 里看到的要反复登录、Cookie 池像是空的）；一键登录会拒绝不含 `OSID` 的粘贴。v4.33.0 另有浏览器扩展把 cookie 推到 `POST /admin/api/cookies/sync`。上游 v4.33.1 在登录态的 Neon 请求和多轮续接上补上 Carbon 已经在用的防挂参数，付费号的 Neon 会返回而不是挂到超时；`gemini-4-neon-thinking` 目前按普通档回答。这个参数会让临时对话失效，开了 `temporary_chat` 或 `auto_delete_conversation` 时后端会删掉这条会话。匿名的 `gemini-3.6-flash` 走网页 Auto，匿名的 `gemini-3.5-flash-lite` 固定是 3.5 Flash-Lite。对话请求按上游沉默计时：Google 让请求排队时每 60 秒发一次心跳，后端会一直等到出字；默认情况下，连续 `request_timeout_sec`（180 秒）没有任何数据才放弃这一次；是否重试仍受 `retry_on_timeout` 和是否已向客户端输出内容等规则约束，还在出字的长回复不会被这个看门狗截断。另支持上游 `stream_idle_timeout_sec`（默认 0）作为额外的流式空闲超时。
+- 插件钉住 [4.34.1-magpie.1](https://github.com/liuchuhan1/magpie-gemini-web-latest/releases/tag/backend-v4.34.1-magpie.1)（基于上游 v4.34.1，含原生文件附件、付费号 Hydrogen 防挂、按额度冷却、工具 JSON 修复、Neon / Hydrogen 目录、`request_timeout_sec` 上限 1200 秒、XSRF 缓存、请求取消传播、工具调用提前收尾、Argon/Carbon 校验，以及在解析工具调用前去掉 Gemini Web 引用标记）。`strict_model` 关闭时，Argon/Carbon 身份不符或身份缺失不计入代理 `fail_count`，也不在同一账号上重试；连接失败仍会熔断。六个平台的二进制已随该标签发布，停止旧后端后会下载并校验。`patches/argon.patch` 的 SHA-256 是 `ae82d10fe03572a0b00083c756695612ef997a331e550dba7581e80225c527de`。上游 v4.31.1 起 gemini.google.com 缺 `OSID` 会把所有登录号 302 到登录页（[#83](https://github.com/BUKOWSKIREAL/magpie-gemini-web/issues/83) 里看到的要反复登录、Cookie 池像是空的）；一键登录会拒绝不含 `OSID` 的粘贴。v4.33.0 另有浏览器扩展把 cookie 推到 `POST /admin/api/cookies/sync`。上游 v4.33.1 在登录态的 Neon 请求和多轮续接上补上 Carbon 已经在用的防挂参数，付费号的 Neon 会返回而不是挂到超时；`gemini-4-neon-thinking` 目前按普通档回答。这个参数会让临时对话失效，开了 `temporary_chat` 或 `auto_delete_conversation` 时后端会删掉这条会话。匿名的 `gemini-3.6-flash` 走网页 Auto，匿名的 `gemini-3.5-flash-lite` 固定是 3.5 Flash-Lite。对话请求按上游沉默计时：Google 让请求排队时每 60 秒发一次心跳，后端会一直等到出字；默认情况下，连续 `request_timeout_sec`（180 秒）没有任何数据才放弃这一次；是否重试仍受 `retry_on_timeout` 和是否已向客户端输出内容等规则约束，还在出字的长回复不会被这个看门狗截断。另支持上游 `stream_idle_timeout_sec`（默认 0）作为额外的流式空闲超时。
 - **旧版升级**：插件不会打断运行中的后端。先停止旧进程（PID 见数据目录 `backend.pid`），下次启动 Magpie 或发请求时会自动更新二进制并保留原有配置与账号。
 - **回退官方版 / 恢复优化版**（停止后端后在插件目录执行）：
   ```bash
-  npm run backend:install:upstream  # 回退并固定使用官方 v4.33.1
+  npm run backend:install:upstream  # 回退并固定使用官方 v4.34.1
   npm run backend:install           # 恢复默认优化版
   ```
 - 源码复现构建与发布流程见 [docs/backend-release.md](docs/backend-release.md)。
