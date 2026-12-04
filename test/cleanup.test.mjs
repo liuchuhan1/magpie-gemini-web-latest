@@ -230,26 +230,36 @@ describe('Automatic & Manual Cleanup of Downloaded Assets', () => {
 
     // Installed via npm spec
     fs.writeFileSync(path.join(magpieDir, 'plugins.json'), JSON.stringify({
-      plugins: [{ spec: 'magpie-gemini-web@0.9.0' }]
+      plugins: [{ spec: 'magpie-gemini-web-latest@0.9.0' }]
     }));
     assert.equal(isPluginInMagpie(magpieDir), true);
 
+    // GitHub installs must be recognized too; the upstream package is a different plugin.
+    fs.writeFileSync(path.join(magpieDir, 'plugins.json'), JSON.stringify({
+      plugins: [{ spec: 'github:liuchuhan1/magpie-gemini-web-latest' }]
+    }));
+    assert.equal(isPluginInMagpie(magpieDir), true);
+    fs.writeFileSync(path.join(magpieDir, 'plugins.json'), JSON.stringify({
+      plugins: [{ spec: 'magpie-gemini-web' }]
+    }));
+    assert.equal(isPluginInMagpie(magpieDir), false);
+
     // Disabled via UI toggle ("off": true) -> still true!
     fs.writeFileSync(path.join(magpieDir, 'plugins.json'), JSON.stringify({
-      plugins: [{ spec: 'magpie-gemini-web', off: true }]
+      plugins: [{ spec: 'magpie-gemini-web-latest', off: true }]
     }));
     assert.equal(isPluginInMagpie(magpieDir), true);
 
     // Stale path entry pointing to a non-existent folder -> false!
     fs.writeFileSync(path.join(magpieDir, 'plugins.json'), JSON.stringify({
-      plugins: [{ spec: path.join(tmpRoot, 'deleted-checkout-magpie-gemini-web'), off: true }]
+      plugins: [{ spec: path.join(tmpRoot, 'deleted-checkout-magpie-gemini-web-latest'), off: true }]
     }));
     assert.equal(isPluginInMagpie(magpieDir, { pluginRoot: path.join(tmpRoot, 'other-root') }), false);
 
-    // Valid local path entry with package.json name === "magpie-gemini-web" -> true!
+    // Valid local path entry with package.json name === "magpie-gemini-web-latest" -> true!
     const validLocalDir = path.join(tmpRoot, 'local-checkout');
     fs.mkdirSync(validLocalDir, { recursive: true });
-    fs.writeFileSync(path.join(validLocalDir, 'package.json'), JSON.stringify({ name: 'magpie-gemini-web' }));
+    fs.writeFileSync(path.join(validLocalDir, 'package.json'), JSON.stringify({ name: 'magpie-gemini-web-latest' }));
     fs.writeFileSync(path.join(magpieDir, 'plugins.json'), JSON.stringify({
       plugins: [{ spec: validLocalDir }]
     }));
@@ -270,7 +280,7 @@ describe('Automatic & Manual Cleanup of Downloaded Assets', () => {
 
     fs.mkdirSync(magpieDir, { recursive: true });
     fs.writeFileSync(path.join(magpieDir, 'plugins.json'), JSON.stringify({
-      plugins: [{ spec: 'magpie-gemini-web' }]
+      plugins: [{ spec: 'magpie-gemini-web-latest' }]
     }));
 
     await configureStudio(studioDir);
@@ -304,7 +314,7 @@ describe('Automatic & Manual Cleanup of Downloaded Assets', () => {
     try {
       // Step 1: User toggles plugin OFF in Magpie ("off": true) -> assets must NOT be deleted
       fs.writeFileSync(path.join(magpieDir, 'plugins.json'), JSON.stringify({
-        plugins: [{ spec: 'magpie-gemini-web', off: true }]
+        plugins: [{ spec: 'magpie-gemini-web-latest', off: true }]
       }));
       await sleep(300);
       assert.equal(hasStudioAssets(studioDir), true, 'disabling plugin must not delete Studio assets');
@@ -374,7 +384,7 @@ describe('Automatic & Manual Cleanup of Downloaded Assets', () => {
 
     fs.mkdirSync(magpieDir, { recursive: true });
     fs.writeFileSync(path.join(magpieDir, 'plugins.json'), JSON.stringify({
-      plugins: [{ spec: 'magpie-gemini-web' }]
+      plugins: [{ spec: 'magpie-gemini-web-latest' }]
     }));
 
     const seedAssets = async () => {
@@ -418,7 +428,7 @@ describe('Automatic & Manual Cleanup of Downloaded Assets', () => {
 
       // Reinstall plugin in plugins.json and re-create assets
       fs.writeFileSync(path.join(magpieDir, 'plugins.json'), JSON.stringify({
-        plugins: [{ spec: 'magpie-gemini-web' }]
+        plugins: [{ spec: 'magpie-gemini-web-latest' }]
       }));
       await seedAssets();
       const rewatched = handle.ensureWatcher();

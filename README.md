@@ -35,7 +35,9 @@
 
 ## 快速开始
 
-在 Magpie 插件市场安装 **magpie-gemini-web** 后，按需登录以下任一（或两个）Provider。默认由插件下载对应后端、校验 SHA-256 并在后台自启，无需安装 Go 或其它依赖。AI Studio 默认自动跟随官方最新稳定版，也可关闭自动更新、指定自己的程序或连接独立服务。
+通过 Magpie 命令行安装本仓库的插件：`magpie plugin add github:liuchuhan1/magpie-gemini-web-latest`。安装后按需登录以下任一（或两个）Provider。默认由插件下载对应后端、校验 SHA-256 并在后台自启，无需安装 Go 或其它依赖。AI Studio 默认自动跟随官方最新稳定版，也可关闭自动更新、指定自己的程序或连接独立服务。
+
+本插件包名为 `magpie-gemini-web-latest`，不在 npm 或 Magpie 插件市场提供。它与上游插件默认共用 Provider 名称和数据目录，建议仅启用其中一个，避免卸载或自动清理影响另一份安装。
 
 ### 方式一：Google AI Studio (`ai-studio`)
 
@@ -88,7 +90,7 @@
 
 ### 在 Agent2API 中使用
 
-[Agent2API](https://github.com/aimod-cc/Agent2API) 可以把本插件当作 Magpie / OpenCode 插件加载。在它的插件目录里安装 `magpie-gemini-web`，登录步骤与上面相同。模型来自本机的 Google AI Studio 与 Gemini 网页版。
+[Agent2API](https://github.com/aimod-cc/Agent2API) 可以把本插件当作 Magpie / OpenCode 插件加载。在它的插件目录里安装 `magpie-gemini-web-latest`，登录步骤与上面相同。模型来自本机的 Google AI Studio 与 Gemini 网页版。
 
 - 两个 Provider 的登录方式都会列出。本地服务没在运行时，开始登录才会启动它。
 - 连接已有后端时，在密码框里填写 API key。
@@ -138,18 +140,18 @@
 
 ```bash
 # 仅关闭 Gemini Web 的图片输入，保留 AI Studio 的图片输入
-magpie plugin options magpie-gemini-web '{"allowImages":false,"studio":{"allowImages":true}}'
+magpie plugin options magpie-gemini-web-latest '{"allowImages":false,"studio":{"allowImages":true}}'
 
 # 关闭 AI Studio 的图片输入
-magpie plugin options magpie-gemini-web '{"studio":{"allowImages":false}}'
+magpie plugin options magpie-gemini-web-latest '{"studio":{"allowImages":false}}'
 
 # 为 AI Studio 配置代理
-magpie plugin options magpie-gemini-web '{"studio":{"proxy":"http://127.0.0.1:7890"}}'
+magpie plugin options magpie-gemini-web-latest '{"studio":{"proxy":"http://127.0.0.1:7890"}}'
 ```
 
 > **Windows PowerShell**：`magpie` 实际运行的是 `magpie.cmd` 包装器，它转发参数时会弄丢 JSON 里的双引号。请直接调用它背后的可执行文件：这个文件和 `magpie.cmd` 在同一个文件夹（`where.exe magpie` 可以找到），文件名可能是 `magpie-windows-amd64.exe` 之类，Magpie 的「设置 → 命令行」里也会显示。写法取决于 PowerShell 版本（用 `$PSVersionTable.PSVersion` 查看）：
-> - PowerShell 7.3 及以上，默认设置：`& "<可执行文件的完整路径>" plugin options magpie-gemini-web '{"allowImages":true}'`
-> - Windows PowerShell 5.1（系统自带）：它不会替你转义参数里的双引号，要写成 `\"`：`& "<可执行文件的完整路径>" plugin options magpie-gemini-web '{\"allowImages\":true}'`
+> - PowerShell 7.3 及以上，默认设置：`& "<可执行文件的完整路径>" plugin options magpie-gemini-web-latest '{"allowImages":true}'`
+> - Windows PowerShell 5.1（系统自带）：它不会替你转义参数里的双引号，要写成 `\"`：`& "<可执行文件的完整路径>" plugin options magpie-gemini-web-latest '{\"allowImages\":true}'`
 
 | 选项 | 默认值 | 适用范围 | 说明 |
 | :--- | :--- | :--- | :--- |

@@ -35,7 +35,9 @@ The plugin provides two independent providers that can be used individually or t
 
 ## Quick Start
 
-Install **magpie-gemini-web** from the Magpie plugin market, then sign in to either (or both) providers below. By default, the plugin downloads the backend, verifies its SHA-256 checksum, and runs it in the background, with no Go installation required. AI Studio automatically follows official stable releases by default. You can disable automatic updates, select your own executable or connect an independent service.
+Install this repository with `magpie plugin add github:liuchuhan1/magpie-gemini-web-latest`, then sign in to either (or both) providers below. By default, the plugin downloads the backend, verifies its SHA-256 checksum, and runs it in the background, with no Go installation required. AI Studio automatically follows official stable releases by default. You can disable automatic updates, select your own executable or connect an independent service.
+
+The package is named `magpie-gemini-web-latest` and is not published to npm or the Magpie plugin market. It shares provider names and default data directories with the upstream plugin. Enable only one of them to avoid one installation's removal or automatic cleanup affecting the other.
 
 ### Option 1: Google AI Studio (`ai-studio`)
 
@@ -90,7 +92,7 @@ For an independently running service, choose **Connect an existing AIStudio2API 
 
 ### Using it in Agent2API
 
-[Agent2API](https://github.com/aimod-cc/Agent2API) can load this plugin alongside other Magpie / OpenCode plugins. Install `magpie-gemini-web` from its plugin catalog and follow the sign-in steps above. Models come from the local Google AI Studio and Gemini Web backends.
+[Agent2API](https://github.com/aimod-cc/Agent2API) can load this plugin alongside other Magpie / OpenCode plugins. Install this repository as `magpie-gemini-web-latest` and follow the sign-in steps above. Models come from the local Google AI Studio and Gemini Web backends.
 
 - Both providers list their login methods. When the local service is stopped, it starts once you begin sign-in.
 - To connect a backend you already run, enter its API key in the password field.
@@ -140,18 +142,18 @@ Tool calling and image input are enabled by default. Configure plugin options vi
 
 ```bash
 # Turn image input off only for Gemini Web, keeping it on for AI Studio
-magpie plugin options magpie-gemini-web '{"allowImages":false,"studio":{"allowImages":true}}'
+magpie plugin options magpie-gemini-web-latest '{"allowImages":false,"studio":{"allowImages":true}}'
 
 # Turn image input off for AI Studio
-magpie plugin options magpie-gemini-web '{"studio":{"allowImages":false}}'
+magpie plugin options magpie-gemini-web-latest '{"studio":{"allowImages":false}}'
 
 # Configure a proxy for AI Studio
-magpie plugin options magpie-gemini-web '{"studio":{"proxy":"http://127.0.0.1:7890"}}'
+magpie plugin options magpie-gemini-web-latest '{"studio":{"proxy":"http://127.0.0.1:7890"}}'
 ```
 
 > **Windows PowerShell**: `magpie` runs the `magpie.cmd` wrapper, which loses the double quotes inside the JSON when it passes the arguments on. Call the program behind it directly instead: it is in the same folder as `magpie.cmd` (which `where.exe magpie` finds), named something like `magpie-windows-amd64.exe`, and Magpie's Settings > Command line shows it too. How to write it depends on the PowerShell version (`$PSVersionTable.PSVersion` shows it):
-> - PowerShell 7.3 or later, default settings: `& "<full path to the program>" plugin options magpie-gemini-web '{"allowImages":true}'`
-> - Windows PowerShell 5.1 (built into Windows): it doesn't escape the double quotes in an argument for you, so write them as `\"`: `& "<full path to the program>" plugin options magpie-gemini-web '{\"allowImages\":true}'`
+> - PowerShell 7.3 or later, default settings: `& "<full path to the program>" plugin options magpie-gemini-web-latest '{"allowImages":true}'`
+> - Windows PowerShell 5.1 (built into Windows): it doesn't escape the double quotes in an argument for you, so write them as `\"`: `& "<full path to the program>" plugin options magpie-gemini-web-latest '{\"allowImages\":true}'`
 
 | Option | Default | Scope | Description |
 | :--- | :--- | :--- | :--- |
