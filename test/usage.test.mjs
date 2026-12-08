@@ -384,6 +384,47 @@ describe('28. Gemini usage limits', () => {
     assert.equal(calls[1].url, 'https://gemini.google.com/u/2/app');
   });
 
+  it('parses the new if_can_see_usage_limits response, retries transient ECONNRESET, and falls back to /usage HTML on GraphQL rotation', async () => {
+    const newReply = JSON.stringify([{
+      data: {
+        viewer: {
+          if_can_see_usage_limits: {
+            rpcs: {
+              getUsageInfo: {
+                subscriptionTier: 'TIER1',
+                pools: [
+                  { poolType: 'GXU_FIVE_HOURLY', percentageUsed: 0.42, gxu: { windowRefreshesAt: '2026-12-08T14:42:55Z' } },
+                  { poolType: 'GXU_WEEKLY', percentageUsed: 0.08, gxu: { windowRefreshesAt: '2026-12-11T08:42:55Z' } }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }]);
+    let tries = 0;
+    const retryOut = await accountUsage({ cookie: 'c1', pooled: 0 }, {
+      fetchFn: async () => {
+        tries++;
+        if (tries === 1) throw Object.assign(new Error('ECONNRESET: The socket connection was closed unexpectedly.'), { code: 'ECONNRESET' });
+        return new Response(newReply, { status: 200 });
+      }
+    });
+    assert.equal(tries, 2);
+    assert.equal(retryOut.tier, 'TIER1');
+    assert.deepEqual(windowsOf(retryOut.pools).map(w => w.used), [42, 8]);
+
+    const fallbackOut = await accountUsage({ cookie: 'c1', pooled: 0 }, {
+      fetchFn: async url => {
+        if (url.includes('executeQuery')) {
+          return new Response(JSON.stringify([{ errors: [{ message: 'field does not exist: ViewerRpcs.getUserStatus' }] }]), { status: 200 });
+        }
+        return new Response(`<script>{"if_can_see_usage_limits":{"rpcs":{"getUsageInfo":{"subscriptionTier":"TIER1","pools":[{"poolType":"GXU_FIVE_HOURLY","percentageUsed":0.55,"gxu":{"windowRefreshesAt":"2026-12-08T14:42:55Z"}}]}}}}</script>`, { status: 200 });
+      }
+    });
+    assert.deepEqual(windowsOf(fallbackOut.pools).map(w => w.used), [55]);
+  });
+
   it('reads no usage for a backend the plugin does not manage', async () => {
     const plugin = await GeminiWebPlugin({}, {});
     const out = await plugin.auth.usage(async () => ({ type: 'api', key: 'k', metadata: { baseURL: 'http://127.0.0.1:9/v1' } }));
