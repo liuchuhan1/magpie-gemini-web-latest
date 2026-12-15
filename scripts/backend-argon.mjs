@@ -9,7 +9,7 @@ import { installBackend, startBackend, getDataDir } from '../lib/native.mjs';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const source = path.join(root, 'backend-source');
 const build = path.join(root, 'backend-build');
-const pinned = '3e9b91dfcc578df784e83d8ca93f80b70f11da5b';
+const pinned = 'ab0ea786f8fa74d6342397c1497ee2f40160b6c2';
 
 const command = process.argv[2];
 
@@ -41,7 +41,7 @@ async function main() {
       const sha256 = crypto.createHash('sha256').update(bytes).digest('hex');
 
       const manifest = {
-        version: '4.33.1-argon.1',
+        version: '4.34.1-argon.1',
         sourceCommit: pinned,
         sha256,
         platform: 'darwin',

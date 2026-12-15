@@ -5,36 +5,49 @@ import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { GeminiWebPlugin } from '../index.mjs';
-import { parseUsage, windowsOf, accountUsage, accountEmail, poolAccounts, usage } from '../lib/usage.mjs';
+import { parseUsage, parseUsageFromPage, windowsOf, accountUsage, accountEmail, poolAccounts, usage } from '../lib/usage.mjs';
 
-// A reply the Usage page's query gets, cut to what the plugin reads.
-function reply(five, week) {
-  return JSON.stringify([{
-    data: {
-      viewer: {
-        rpcs: {
-          getUsageInfo: {
-            subscriptionTier: 'TIER1',
-            pools: [
-              { poolType: 'GXU_FIVE_HOURLY', percentageUsed: five, gxu: { windowRefreshesAt: '2026-10-14T11:48:06.036796Z' } },
-              { poolType: 'GXU_WEEKLY', percentageUsed: week, gxu: { windowRefreshesAt: '2026-10-20T23:48:06.036949Z' } }
-            ]
-          }
-        }
-      }
-    },
-    path: []
-  }]);
+// A reply the Usage page's query gets, cut to what the plugin reads. getUsageInfo is nested
+// under if_can_see_usage_limits; legacy keeps the previous viewer.rpcs shape.
+function reply(five, week, shape = 'current') {
+  const info = {
+    subscriptionTier: 'TIER1',
+    pools: [
+      { poolType: 'GXU_FIVE_HOURLY', percentageUsed: five, gxu: { windowRefreshesAt: '2026-10-14T11:48:06.036796Z' } },
+      { poolType: 'GXU_WEEKLY', percentageUsed: week, gxu: { windowRefreshesAt: '2026-10-20T23:48:06.036949Z' } }
+    ]
+  };
+  const viewer = shape === 'legacy'
+    ? { rpcs: { getUsageInfo: info } }
+    : { if_can_see_usage_limits: { rpcs: { getUsageInfo: info } } };
+  return JSON.stringify([{ data: { viewer }, path: [] }]);
 }
 
-// fakeFetch answers each cookie's usage query from byCookie (a reply, or a status), and its
-// app page with the email in emails, if any.
-function fakeFetch(byCookie, calls = [], emails = {}) {
+// Usage 页面把一份 Relay JSON 分片放进多个 preload script。
+function usagePage(five = 0.2, week = 0.3) {
+  const payload = reply(five, week);
+  const cuts = [17, 53];
+  const parts = [payload.slice(0, cuts[0]), payload.slice(cuts[0], cuts[1]), payload.slice(cuts[1])];
+  return '<html>' + parts.map(part => `<script type="application/json" data-bg3-relay-preload>${JSON.stringify({ events: [{ id: 'usage:0', kind: 'chunk', chunk: part }] })}</script>`).join('') + '</html>';
+}
+
+function invalidQuery() {
+  return JSON.stringify([{ errors: [{ errorType: 'VALIDATION_ERROR', message: 'field does not exist: ViewerRpcs.getUserStatus' }] }]);
+}
+
+// fakeFetch 按 cookie 返回查询结果、app 页邮箱和 Usage 页面。
+function fakeFetch(byCookie, calls = [], emails = {}, pages = {}) {
   return async (url, init) => {
     calls.push({ url, init });
     const cookie = init.headers.Cookie;
     const r = byCookie[cookie];
+    if (/^https:\/\/gemini\.google\.com(\/u\/\d+)?\/usage$/.test(url)) {
+      const page = pages[cookie] ?? '<html></html>';
+      if (page instanceof Error) throw page;
+      return new Response(page, { status: 200, headers: { 'content-type': 'text/html' } });
+    }
     if (typeof r === 'number') return new Response('', { status: r });
+    if (r instanceof Error) throw r;
     if (/^https:\/\/gemini\.google\.com(\/u\/\d+)?\/app$/.test(url)) {
       const page = emails[cookie] ? `<script>window.WIZ_global_data = {"oPEP7c":"${emails[cookie]}","qwAQke":"BardChatUi"};</script>` : '<html></html>';
       return new Response(page, { status: 200 });
@@ -53,8 +66,34 @@ describe('28. Gemini usage limits', () => {
   it('parses the pools, with or without the )]}\' guard', () => {
     assert.equal(parseUsage(reply(0.35, 0.05)).pools.length, 2);
     assert.equal(parseUsage(`)]}'\n${reply(0.35, 0.05)}`).tier, 'TIER1');
+    assert.equal(parseUsage(reply(0.35, 0.05, 'legacy')).tier, 'TIER1');
     assert.throws(() => parseUsage(JSON.stringify([{ errors: [{ message: 'unknown query' }] }])), /unknown query/);
     assert.throws(() => parseUsage('<html>'), /无法识别/);
+  });
+
+  it('parses streamed Usage page preload chunks', () => {
+    const html = '<script data-bg3-relay-preload>not json</script>' + usagePage(0.4, 0.1);
+    assert.equal(parseUsageFromPage(html).pools.length, 2);
+    assert.throws(() => parseUsageFromPage('<html></html>'), /无法识别|usage data/);
+  });
+
+  it('ignores an empty usage decoy and accepts complete next events', () => {
+    const decoy = JSON.stringify([{ data: { viewer: { rpcs: { getUsageInfo: { subscriptionTier: 'TIER0', pools: [] } } } } }]);
+    const html = `<script data-bg3-relay-preload>${JSON.stringify({ events: [{ id: 'decoy', kind: 'chunk', chunk: decoy }] })}</script>` + usagePage(0.4, 0.1);
+    assert.equal(parseUsageFromPage(html).pools.length, 2);
+    const payloads = JSON.parse(reply(0.4, 0.1));
+    for (const data of [payloads[0].data, payloads]) {
+      const next = `<script data-bg3-relay-preload>${JSON.stringify({ events: [{ id: 'usage:0', kind: 'next', data }] })}</script>`;
+      assert.equal(parseUsageFromPage(next).pools.length, 2);
+    }
+  });
+
+  it('does not hide a corrupt usage chunk behind an empty one', () => {
+    const empty = JSON.stringify([{ data: { viewer: { rpcs: { getUsageInfo: { subscriptionTier: 'TIER0', pools: [] } } } } }]);
+    const truncated = reply(0.4, 0.1).slice(0, -20);
+    const html = `<script data-bg3-relay-preload>${JSON.stringify({ events: [{ id: 'empty', kind: 'chunk', chunk: empty }] })}</script>`
+      + `<script data-bg3-relay-preload>${JSON.stringify({ events: [{ id: 'usage:0', kind: 'chunk', chunk: truncated }] })}</script>`;
+    assert.throws(() => parseUsageFromPage(html), /无法识别|usage data/);
   });
 
   it('turns the pools into 5-hour and weekly windows in percent', () => {
@@ -72,7 +111,7 @@ describe('28. Gemini usage limits', () => {
     await accountUsage({ cookie: 'c1', proxy: 'http://127.0.0.1:7890', proxyEnabled: 1, pooled: 1 }, { fetchFn: fakeFetch({ c1: reply(0, 0) }, calls) });
     const url = new URL(calls[0].url);
     assert.equal(url.origin + url.pathname, 'https://gemini.google.com/_/BardChatUi/graphql/schemas/GEMINI_WEB_GRAPHQL/executeQuery');
-    assert.match(url.searchParams.get('query_signature'), /^2\//);
+    assert.equal(url.searchParams.get('query_signature'), '2/5lDNmBrHIZkSoin7wYb4bP/STTnKMgWgTsrorauoKeg=');
     assert.ok(JSON.parse(url.searchParams.get('variables')).g1Request);
     assert.equal(calls[0].init.headers.Cookie, 'c1');
     assert.equal(calls[0].init.proxy, 'http://127.0.0.1:7890');
@@ -107,6 +146,101 @@ describe('28. Gemini usage limits', () => {
     );
     await assert.rejects(accountUsage({ cookie: 'c1' }, { fetchFn }), /不知道后端给这个账号走哪个出口/);
     assert.equal(calls.length, 2);
+  });
+
+  it('falls back to the Usage page when the persisted query is invalid', async () => {
+    const calls = [];
+    const account = { id: 301, cookie: 'c1', proxy: 'http://127.0.0.1:7890', proxyEnabled: 1, pooled: 1 };
+    const fetchFn = fakeFetch({ c1: invalidQuery() }, calls, {}, { c1: usagePage(0.4, 0.1) });
+    const out = await accountUsage(account, { fetchFn });
+    assert.equal(out.pools.length, 2);
+    assert.equal(calls.length, 2);
+    assert.equal(calls[1].url, 'https://gemini.google.com/usage');
+    assert.equal(calls[1].init.headers.Cookie, 'c1');
+    assert.equal(calls[1].init.proxy, calls[0].init.proxy);
+    assert.equal(calls[1].init.redirect, 'manual');
+  });
+
+  it('falls back when Google removed the query id with HTTP 404', async () => {
+    const calls = [];
+    const account = { id: 302, cookie: 'c2', pooled: 0 };
+    const out = await accountUsage(account, { fetchFn: fakeFetch({ c2: 404 }, calls, {}, { c2: usagePage() }) });
+    assert.equal(out.pools.length, 2);
+    assert.equal(calls.length, 2);
+  });
+
+  it('keeps the account index on the Usage page fallback', async () => {
+    const calls = [];
+    const account = { id: 303, cookie: 'c3', authuser: 2, pooled: 0 };
+    await accountUsage(account, { fetchFn: fakeFetch({ c3: invalidQuery() }, calls, {}, { c3: usagePage() }) });
+    assert.equal(calls[1].url, 'https://gemini.google.com/u/2/usage');
+    assert.equal(calls[1].init.headers['X-Goog-AuthUser'], '2');
+  });
+
+  it('does not hide auth, rate-limit, network or permission errors behind the fallback', async () => {
+    const permission = JSON.stringify([{ errors: [{ errorType: 'DATA_FETCHING_EXCEPTION', message: 'field does not exist: ViewerRpcs.getUserStatus' }] }]);
+    const cases = [
+      ['redirect', 302, /Cookie 已失效/],
+      ['limited', 429, /HTTP 429/],
+      ['denied', permission, /ViewerRpcs\.getUserStatus/],
+      ['offline', new Error('socket closed'), /socket closed/]
+    ];
+    for (const [cookie, value, pattern] of cases) {
+      const calls = [];
+      await assert.rejects(
+        accountUsage({ id: 304, cookie, pooled: 0 }, { fetchFn: fakeFetch({ [cookie]: value }, calls) }),
+        pattern
+      );
+      assert.equal(calls.length, 1, cookie);
+    }
+  });
+
+  it('keeps the query error when the Usage page fallback fails', async () => {
+    const calls = [];
+    const account = { id: 305, cookie: 'c4', pooled: 0 };
+    await assert.rejects(
+      accountUsage(account, { fetchFn: fakeFetch({ c4: invalidQuery() }, calls, {}, { c4: '<html></html>' }) }),
+      error => {
+        assert.match(error.message, /ViewerRpcs\.getUserStatus/);
+        assert.match(error.message, /无法识别|usage data/);
+        return true;
+      }
+    );
+    assert.equal(calls.length, 2);
+  });
+
+  it('wraps read-only timeout errors without losing the query failure', async () => {
+    const calls = [];
+    const timeout = new DOMException('The operation was aborted due to timeout', 'TimeoutError');
+    const account = { id: 307, cookie: 'c6', pooled: 0 };
+    await assert.rejects(
+      accountUsage(account, { fetchFn: fakeFetch({ c6: invalidQuery() }, calls, {}, { c6: timeout }) }),
+      error => {
+        assert.match(error.message, /ViewerRpcs\.getUserStatus/);
+        assert.match(error.message, /timeout/);
+        assert.equal(error.cause, timeout);
+        return true;
+      }
+    );
+  });
+
+  it('does not memoize a broken query when the fallback fails', async () => {
+    const calls = [];
+    const account = { id: 308, cookie: 'c7', pooled: 0 };
+    const fetchFn = fakeFetch({ c7: invalidQuery() }, calls, {}, { c7: new Error('page down') });
+    await assert.rejects(accountUsage(account, { fetchFn }), /page down/);
+    await assert.rejects(accountUsage(account, { fetchFn }), /page down/);
+    assert.equal(calls.filter(c => c.url.includes('executeQuery')).length, 2);
+  });
+
+  it('skips the known-broken query until its retry window expires', async () => {
+    const calls = [];
+    const account = { id: 306, cookie: 'c5', pooled: 0 };
+    const fetchFn = fakeFetch({ c5: invalidQuery() }, calls, {}, { c5: usagePage() });
+    await accountUsage(account, { fetchFn });
+    await accountUsage(account, { fetchFn });
+    assert.equal(calls.filter(c => c.url.includes('executeQuery')).length, 1);
+    assert.equal(calls.filter(c => c.url.endsWith('/usage')).length, 2);
   });
 
   it('asks for no email without a way out, and asks once there is one', async () => {
@@ -384,7 +518,7 @@ describe('28. Gemini usage limits', () => {
     assert.equal(calls[1].url, 'https://gemini.google.com/u/2/app');
   });
 
-  it('parses the new if_can_see_usage_limits response, retries transient ECONNRESET, and falls back to /usage HTML on GraphQL rotation', async () => {
+  it('retries transient ECONNRESET socket closures once', async () => {
     const newReply = JSON.stringify([{
       data: {
         viewer: {
@@ -413,16 +547,6 @@ describe('28. Gemini usage limits', () => {
     assert.equal(tries, 2);
     assert.equal(retryOut.tier, 'TIER1');
     assert.deepEqual(windowsOf(retryOut.pools).map(w => w.used), [42, 8]);
-
-    const fallbackOut = await accountUsage({ cookie: 'c1', pooled: 0 }, {
-      fetchFn: async url => {
-        if (url.includes('executeQuery')) {
-          return new Response(JSON.stringify([{ errors: [{ message: 'field does not exist: ViewerRpcs.getUserStatus' }] }]), { status: 200 });
-        }
-        return new Response(`<script>{"if_can_see_usage_limits":{"rpcs":{"getUsageInfo":{"subscriptionTier":"TIER1","pools":[{"poolType":"GXU_FIVE_HOURLY","percentageUsed":0.55,"gxu":{"windowRefreshesAt":"2026-12-08T14:42:55Z"}}]}}}}</script>`, { status: 200 });
-      }
-    });
-    assert.deepEqual(windowsOf(fallbackOut.pools).map(w => w.used), [55]);
   });
 
   it('reads no usage for a backend the plugin does not manage', async () => {
