@@ -85,3 +85,10 @@ it('browser preparation is independent of account login and the host sign-in bud
   await assert.rejects(prepareStudioBrowser(local, { fetchFn, deadline: Date.now() - 1 }), /still running/);
   assert.ok(routes.every(r => r[0] !== 'DELETE'), 'timeout must not cancel backend preparation');
 });
+
+it('Windows verifyProcessIdentity rejects reused elevated PIDs when ExecutablePath is empty but Name differs', () => {
+  const bin = 'C:\\Users\\example\\.local\\share\\magpie-ai-studio\\aistudio2api.exe';
+  assert.equal(verifyProcessIdentity(process.pid, bin, 'win32', () => '\nyyldrsvr.exe\n'), false);
+  assert.equal(verifyProcessIdentity(process.pid, bin, 'win32', () => '\naistudio2api.exe\n'), null);
+  assert.equal(verifyProcessIdentity(process.pid, bin, 'win32', () => bin + '\naistudio2api.exe\n'), true);
+});
