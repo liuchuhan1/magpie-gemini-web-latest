@@ -9,7 +9,7 @@ import { installBackend, startBackend, getDataDir } from '../lib/native.mjs';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const source = path.join(root, 'backend-source');
 const build = path.join(root, 'backend-build');
-const pinned = 'ab0ea786f8fa74d6342397c1497ee2f40160b6c2';
+const pinned = '5403f8acefb9413930d49c1d9e6affdba3fc916d';
 
 const command = process.argv[2];
 

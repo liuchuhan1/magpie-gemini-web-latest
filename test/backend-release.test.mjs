@@ -31,29 +31,29 @@ it('ships pinned optimized and rollback downloads for all six supported targets'
     const [platform, arch] = key.split('-');
     const optimized = pinnedBinary(platform, arch);
     const upstream = pinnedBinary(platform, arch, 'upstream');
-    assert.match(optimized.url, /^https:\/\/github\.com\/liuchuhan1\/magpie-gemini-web-latest\/releases\/download\/backend-v4\.35\.0-magpie\.1\//);
+    assert.match(optimized.url, /^https:\/\/github\.com\/liuchuhan1\/magpie-gemini-web-latest\/releases\/download\/backend-v4\.36\.0-magpie\.1\//);
     assert.match(optimized.sha256, /^[a-f0-9]{64}$/);
-    assert.match(upstream.url, /^https:\/\/github\.com\/zexadev\/gemini-web2api-go\/releases\/download\/v4\.35\.0\//);
+    assert.match(upstream.url, /^https:\/\/github\.com\/zexadev\/gemini-web2api-go\/releases\/download\/v4\.36\.0\//);
     assert.notEqual(optimized.sha256, upstream.sha256);
     assert.equal(optimized.url.endsWith('.exe'), platform === 'win32');
   }
   assert.throws(() => pinnedBinary('linux', 'mips'), /No gemini-web2api-go/);
   assert.throws(() => pinnedBinary('linux', 'x64', 'unknown'), /Invalid backend channel/);
-  assert.equal(release.version, '4.35.0-magpie.1');
-  assert.equal(release.tag, 'backend-v4.35.0-magpie.1');
-  assert.equal(release.upstream.commit, 'ab0ea786f8fa74d6342397c1497ee2f40160b6c2');
+  assert.equal(release.version, '4.36.0-magpie.1');
+  assert.equal(release.tag, 'backend-v4.36.0-magpie.1');
+  assert.equal(release.upstream.commit, '5403f8acefb9413930d49c1d9e6affdba3fc916d');
   assert.equal(release.upstream.repository, 'https://github.com/zexadev/gemini-web2api-go.git');
   const patchHash = hash(fs.readFileSync(new URL('../patches/argon.patch', import.meta.url)));
   assert.equal(release.patchSha256, patchHash);
-  assert.equal(patchHash, '58e6f0a49e208d72bd057267bc044c061854860739977f79fc4f8e7163a43c3d');
+  assert.equal(patchHash, '24b65d808ad7710f34af0053bfabd01cfe056151ffd1fb312e2c0a7d39e9e3a2');
   for (const pin of Object.values(release.binaries)) {
-    assert.match(pin.asset, /4\.35\.0-magpie\.1/);
+    assert.match(pin.asset, /4\.36\.0-magpie\.1/);
     assert.match(pin.sha256, /^[a-f0-9]{64}$/);
   }
   for (const name of ['../README.md', '../README.en.md', '../docs/backend-release.md']) {
     const text = fs.readFileSync(new URL(name, import.meta.url), 'utf8');
-    assert.match(text, /4\.35\.0-magpie\.1/);
-    assert.match(text, /backend-v4\.35\.0-magpie\.1/);
+    assert.match(text, /4\.36\.0-magpie\.1/);
+    assert.match(text, /backend-v4\.36\.0-magpie\.1/);
     assert.match(text, new RegExp(patchHash));
     assert.match(text, /The six platform binaries are published on that tag|六个平台的二进制已随该标签发布/);
     assert.doesNotMatch(text, /not published yet|尚未发布|尚未上传|404/);
